@@ -12,8 +12,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Tested against:
 - ESPHome **2026.11.0** — ESP-IDF ✅
-- ESPHome **2026.6.5** — ESP-IDF ✅
-- ESPHome **2026.5.1** — ESP-IDF ✅
 
 ---
 
