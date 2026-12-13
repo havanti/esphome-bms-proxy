@@ -248,6 +248,10 @@ Bitte mit dem eigenen Setup testen und mitteilen, wie es läuft — ob alles rei
 
 ---
 
+## Lizenz
+
+GPL-3.0, siehe [LICENSE](LICENSE).
+
 ## Markenhinweis
 
 Ective und Wattstunde sind eingetragene Marken ihrer jeweiligen Eigentümer. Dieses Projekt ist eine unabhängige, von der Community getriebene Open-Source-Initiative und steht in keiner Verbindung zu den Markeninhabern, wird von ihnen weder empfohlen noch unterstützt. Die Verwendung dieser Markennamen in diesem Repository dient ausschließlich der technischen Identifikation und Kompatibilitätsbeschreibung.

@@ -246,6 +246,10 @@ Please test it with your setup and let us know how it goes — whether everythin
 
 ---
 
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
+
 ## Trademark Notice
 
 Ective and Wattstunde are registered trademarks of their respective owners. This project is an independent, community-driven open-source initiative and is neither affiliated with, endorsed by, nor supported by the trademark holders. The use of these brand names in this repository is solely for the purpose of technical identification and compatibility description.
