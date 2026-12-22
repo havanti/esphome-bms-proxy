@@ -8,7 +8,7 @@
 
 🇩🇪 Deutsch | [🇬🇧 English](README.en.md)
 
-*Beiträge willkommen — bitte zuerst ein [Issue öffnen](../../issues), bevor du einen PR erstellst.*
+*Beiträge willkommen, bitte als [Issue](../../issues) melden. Pull Requests können nur Collaborators öffnen.*
 
 </div>
 

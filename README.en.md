@@ -8,7 +8,7 @@
 
 [🇩🇪 Deutsch](README.md) | 🇬🇧 English
 
-*Contributions welcome — please [open an issue](../../issues) before creating a PR.*
+*Contributions welcome, please [open an issue](../../issues). Only collaborators can open pull requests.*
 
 </div>
 
