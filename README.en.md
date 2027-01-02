@@ -16,7 +16,7 @@
 
 ## What this project does
 
-Integrates **LiFePO4 battery management systems (BMS)** from Ective and Wattstunde into Home Assistant — via an ESP32 running as an ESPHome BLE proxy.
+Integrates **LiFePO4 battery management systems (BMS)** from Ective and Wattstunde into Home Assistant — via an ESP32 running as an ESPHome BLE proxy. The ESP32 connects to the BMS directly over BLE and provides the values as sensors. The `bluetooth_proxy` block in the example is optional.
 
 The BMS protocol was fully developed through reverse engineering of HCI snoop logs.
 
@@ -26,7 +26,7 @@ The BMS protocol was fully developed through reverse engineering of HCI snoop lo
 |---|---|
 | Ective LC 200L BT+LT | tested ✅ |
 | Wattstunde LIX 200 LT | tested ✅ |
-| Startcraft LIT200 | partly (issue #1): temperature missing, current not confirmed yet |
+| Startcraft LIT200 | partly ([issue #1](../../issues/1)): temperature missing, charging is shown (positive power), discharging and accuracy not confirmed yet |
 | Other 4S 12 V BMS with service UUID `0xFFE0` | possibly compatible |
 
 **Technical specifications of tested units:**
@@ -48,7 +48,8 @@ The BMS protocol was fully developed through reverse engineering of HCI snoop lo
 | Protection rating | IP65 | IP65 |
 | Certifications | CE / UN38.3 / RoHS | — |
 
-¹ Measured value for `nominal_capacity` in the SoH calculation.
+¹ Capacity reported by the BMS (sensor `capacity`). Entered as `nominal_capacity`, `soh` shows even small
+losses. With the nameplate value 200, `soh` stays at 100 % until the capacity drops below 200 Ah.
 
 ---
 
@@ -76,7 +77,7 @@ external_components:
 
 ### Step 2: Create configuration
 
-Use `example.yaml` as a starting point. Enter the MAC addresses and store the Wi-Fi credentials and
+Use [`example.yaml`](example.yaml) as a starting point. Enter the MAC addresses and store the Wi-Fi credentials and
 `api_encryption_key` in `secrets.yaml`. The key must be a 32-byte base64 key, for example generated
 with `openssl rand -base64 32`. An empty key is rejected since ESPHome 2026.9.0.
 
@@ -93,13 +94,14 @@ esphome run example.yaml --device 192.168.x.x
 ```
 
 `encryption: {}` in the `ota` block encrypts the upload with the `api` key, a separate OTA password
-is not needed. If the ESP32 still runs a firmware built with an OTA password, the update aborts
-with `the device did not offer encryption`. In that case install once with the previous `password`
-instead of `encryption: {}`, then put the `encryption` block back.
+is not needed. If the ESP32 still runs a firmware built with ESPHome before 2026.9.0 or without an
+`api` key, the update aborts with `the device did not offer encryption`. In that case install once
+without the `encryption` block (with the previous `password` if the old firmware had an OTA password),
+then put `encryption: {}` back.
 
 ### Web server (optional)
 
-The `web_server` block is commented out in `example.yaml`. When enabled, the ESP32 serves its own
+The `web_server` block is commented out in [`example.yaml`](example.yaml). When enabled, the ESP32 serves its own
 web UI on port 80 with all battery values, without Home Assistant. Without `auth` it is not
 protected: anyone on the same Wi-Fi can view the values, restart the ESP and read the logs, for
 example on campsites or in other foreign Wi-Fi networks. The `api` key only secures the connection
@@ -162,7 +164,7 @@ bms:
     max_cell_voltage:
       name: "Cell Max"
     avg_cell_voltage:
-      name: "Cell Avg"
+      name: "Cell Average"
     capacity:
       name: "Capacity"
     cycles:
@@ -180,7 +182,7 @@ bms:
     runtime:
       name: "Runtime"
     remaining_ah:
-      name: "Remaining Charge"
+      name: "Remaining Ah"
     remaining_wh:
       name: "Remaining Energy"
     charge_power:
@@ -191,16 +193,21 @@ bms:
       name: "Link Quality"
 ```
 
-For multiple BMS units, add further entries under `bms:` — each with its own `ble_client_id`.
+For multiple BMS units, add one entry per battery under `ble_client:` (MAC address and its own `id`) and
+one under `bms:` (with the matching `ble_client_id`). The names must differ per battery, for example
+"Battery 1 Voltage", otherwise ESPHome rejects the configuration. From four batteries on, also set
+`max_connections` under `esp32_ble:` to the number of batteries (default 3, maximum 9).
 
 ---
 
 ## Configuration options
 
-All options under `bms:` are optional.
+All options under `bms:` are optional. `ble_client_id` is only required when more than one `ble_client`
+is configured.
 
 | Option | Type | Description |
 |---|---|---|
+| `ble_client_id` | ID | `id` of the `ble_client` entry for this battery (required with more than one `ble_client`) |
 | `soc` | Sensor | State of charge in % |
 | `voltage` | Sensor | Total voltage in V |
 | `current` | Sensor | Current in A (positive = charging, negative = discharging) |
@@ -218,13 +225,13 @@ All options under `bms:` are optional.
 | `charge_power` | Sensor | Charge power in W (0 when discharging) |
 | `discharge_power` | Sensor | Discharge power in W (0 when charging) |
 | `runtime` | Sensor | Estimated runtime in minutes (discharge only) |
-| `nominal_capacity` | Number (Ah) | Nameplate capacity for State of Health calculation (default: 0 = disabled) |
+| `nominal_capacity` | Number (Ah) | Nameplate capacity for State of Health calculation, ≥ 0 (default: 0 = disabled) |
 | `soh` | Sensor | State of Health in % (requires `nominal_capacity`) |
-| `link_quality` | Sensor | BLE link quality in % (rolling 100-cycle window) |
+| `link_quality` | Sensor | BLE link quality in % (share of valid packets in the last 100 entries, ramps up after connecting) |
 | `battery_charging` | Binary Sensor | `true` when the battery is charging |
 | `connected` | Binary Sensor | `true` when BLE connection is active |
 | `cell_imbalance` | Binary Sensor | `true` when cell delta exceeds the threshold |
-| `cell_imbalance_threshold` | Number (mV) | Threshold for `cell_imbalance` (default: 50 mV) |
+| `cell_imbalance_threshold` | Number (mV) | Threshold for `cell_imbalance`, integer 1–1000 (default: 50 mV) |
 
 ### Cell imbalance thresholds
 
@@ -252,7 +259,7 @@ GPL-3.0, see [LICENSE](LICENSE).
 
 ## Trademark Notice
 
-Ective and Wattstunde are registered trademarks of their respective owners. This project is an independent, community-driven open-source initiative and is neither affiliated with, endorsed by, nor supported by the trademark holders. The use of these brand names in this repository is solely for the purpose of technical identification and compatibility description.
+Ective, Wattstunde and Startcraft are trademarks of their respective owners. This project is an independent, community-driven open-source initiative and is neither affiliated with, endorsed by, nor supported by the trademark holders. The use of these brand names in this repository is solely for the purpose of technical identification and compatibility description.
 
 ## Disclaimer
 
