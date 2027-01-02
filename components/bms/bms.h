@@ -47,7 +47,7 @@ namespace bms {
 //     decoded[0..1] = uint16 LE, Kelvin×10  →  raw/10 - 273.15 = °C
 //
 //   len=16, all ASCII hex  — Cell voltages or static battery info
-//     decoded[0..7] = 4× uint16 LE in mV (range 2500–4200) → cell voltages
+//     decoded[0..7] = 4× uint16 LE in mV (range CELL_MV_MIN..CELL_MV_MAX) → cell voltages
 //     if not valid cell range: uint32 capacity_mah, uint16 cycles, uint16 soc_%
 
 static constexpr uint16_t NOTIFY_HANDLE = 0x0016;
@@ -88,11 +88,13 @@ static constexpr float RUNTIME_MIN_CURRENT_A = 0.1f;
 static constexpr uint32_t HEARTBEAT_TIMEOUT_MS = 15000;
 // Expected BMS notification interval (ms) — used to count missed cycles during a timeout.
 static constexpr uint32_t BMS_PACKET_INTERVAL_MS = 1000;
-// LiFePO4 cell voltage range used to distinguish cell packets from static info packets.
-static constexpr uint16_t CELL_MV_MIN = 2500;
-static constexpr uint16_t CELL_MV_MAX = 4200;
-// Temperature sanity range: Kelvin×10, corresponds to 0°C..80°C.
-static constexpr uint16_t TEMP_KELVIN10_MIN = 2731;
+// Cell voltage range used to distinguish cell packets from static info packets. Wide on purpose, so a
+// deeply discharged or overcharged cell still shows. A static packet stays outside: its second slot is
+// the high word of the capacity, at most 15 up to CAPACITY_MAH_MAX.
+static constexpr uint16_t CELL_MV_MIN = 1000;
+static constexpr uint16_t CELL_MV_MAX = 5000;
+// Temperature sanity range: Kelvin×10, corresponds to -40°C..80°C.
+static constexpr uint16_t TEMP_KELVIN10_MIN = 2331;
 static constexpr uint16_t TEMP_KELVIN10_MAX = 3532;
 // Ective current packet: raw value 600 = 0 A (offset in mA).
 static constexpr int32_t ECTIVE_CURRENT_OFFSET_MA = 600;

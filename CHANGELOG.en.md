@@ -15,6 +15,15 @@ Tested against:
 
 ---
 
+## [1.3.8] — 2027-01-02 — Frost and cell limits
+
+### Changed
+- The temperature is shown below 0 °C as well, down to −40 °C. Until now the last value above 0 °C stayed.
+  Not confirmed yet.
+- Cell voltages are shown from 1.0 to 5.0 V instead of 2.5 to 4.2 V. With one cell outside, voltage and cell
+  values stayed where they were. Not confirmed yet.
+
+
 ## [1.3.7] — 2026-11-01 — Startcraft: current
 
 ### Changed
