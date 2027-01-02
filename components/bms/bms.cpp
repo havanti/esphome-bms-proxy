@@ -314,7 +314,7 @@ void BMS::parse_notification_(const uint8_t *data, uint16_t len) {
     uint8_t decoded[INFO_PACKET_DECODED_LEN];
     if (!decode_ascii_hex_(data, INFO_PACKET_LEN, decoded, sizeof(decoded))) return;
 
-    // Try cell voltages: NUM_CELLS × uint16 LE in mV, LiFePO4 range 2500–4200 mV
+    // Try cell voltages: NUM_CELLS × uint16 LE in mV, range CELL_MV_MIN..CELL_MV_MAX
     uint16_t cells[NUM_CELLS];
     for (uint8_t i = 0; i < NUM_CELLS; i++)
       cells[i] = read_u16_le(decoded + i * sizeof(uint16_t));

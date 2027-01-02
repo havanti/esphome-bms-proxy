@@ -15,6 +15,15 @@ Getestet mit:
 
 ---
 
+## [1.3.8] — 2027-01-02 — Frost und Zellgrenzen
+
+### Geändert
+- Die Temperatur wird auch unter 0 °C angezeigt, bis −40 °C. Bisher blieb der letzte Wert über 0 °C stehen.
+  Noch nicht bestätigt.
+- Zellspannungen werden von 1,0 bis 5,0 V angezeigt statt von 2,5 bis 4,2 V. Lag eine Zelle außerhalb, blieben
+  Spannung und Zellwerte stehen. Noch nicht bestätigt.
+
+
 ## [1.3.7] — 2026-11-01 — Startcraft: Strom
 
 ### Geändert
