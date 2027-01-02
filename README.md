@@ -16,7 +16,7 @@
 
 ## Was dieses Projekt macht
 
-Integriert **LiFePO4-Batteriemanagement-Systeme (BMS)** von Ective und Wattstunde in Home Assistant — über einen ESP32 als ESPHome BLE-Proxy.
+Integriert **LiFePO4-Batteriemanagement-Systeme (BMS)** von Ective und Wattstunde in Home Assistant — über einen ESP32 als ESPHome BLE-Proxy. Der ESP32 verbindet sich per BLE direkt mit dem BMS und liefert die Werte als Sensoren. Der `bluetooth_proxy`-Block im Beispiel ist optional.
 
 Das BMS-Protokoll wurde vollständig per Reverse-Engineering aus HCI-Snoop-Logs entwickelt.
 
@@ -26,7 +26,7 @@ Das BMS-Protokoll wurde vollständig per Reverse-Engineering aus HCI-Snoop-Logs 
 |---|---|
 | Ective LC 200L BT+LT | getestet ✅ |
 | Wattstunde LIX 200 LT | getestet ✅ |
-| Startcraft LIT200 | teilweise (Issue #1): Temperatur fehlt, Strom noch nicht bestätigt |
+| Startcraft LIT200 | teilweise ([Issue #1](../../issues/1)): Temperatur fehlt, Laden wird angezeigt (positive Leistung), Entladen und Genauigkeit noch nicht bestätigt |
 | Andere 4S-12V-BMS mit Service-UUID `0xFFE0` | möglicherweise kompatibel |
 
 **Technische Daten der getesteten Akkus:**
@@ -48,7 +48,8 @@ Das BMS-Protokoll wurde vollständig per Reverse-Engineering aus HCI-Snoop-Logs 
 | Schutzart | IP65 | IP65 |
 | Zertifizierungen | CE / UN38.3 / RoHS | — |
 
-¹ Gemessener Wert für `nominal_capacity` in der SoH-Berechnung.
+¹ Vom BMS gemeldete Kapazität (Sensor `capacity`). Als `nominal_capacity` eingetragen zeigt `soh` schon kleine
+Verluste. Mit dem Nennwert 200 bleibt `soh` bei 100 %, bis die Kapazität unter 200 Ah fällt.
 
 ---
 
@@ -76,7 +77,7 @@ external_components:
 
 ### Schritt 2: Konfiguration erstellen
 
-Die Datei `example.yaml` als Ausgangspunkt verwenden. MAC-Adressen eintragen, WLAN-Zugangsdaten und
+Die Datei [`example.yaml`](example.yaml) als Ausgangspunkt verwenden. MAC-Adressen eintragen, WLAN-Zugangsdaten und
 `api_encryption_key` in `secrets.yaml` hinterlegen. Der Schlüssel muss ein 32-Byte-Base64-Schlüssel
 sein, zum Beispiel erzeugt mit `openssl rand -base64 32`. Ein leerer Schlüssel wird seit ESPHome
 2026.9.0 abgelehnt.
@@ -94,14 +95,14 @@ esphome run example.yaml --device 192.168.x.x
 ```
 
 `encryption: {}` im `ota`-Block verschlüsselt die Übertragung mit dem `api`-Schlüssel, ein eigenes
-OTA-Passwort ist nicht nötig. Läuft auf dem ESP32 noch eine Firmware, die mit OTA-Passwort gebaut
-wurde, bricht das Update mit `the device did not offer encryption` ab. Dann einmal mit dem
-bisherigen `password` statt `encryption: {}` installieren und danach den `encryption`-Block wieder
-einfügen.
+OTA-Passwort ist nicht nötig. Läuft auf dem ESP32 noch eine Firmware, die mit ESPHome vor 2026.9.0 oder
+ohne `api`-Schlüssel gebaut wurde, bricht das Update mit `the device did not offer encryption` ab. Dann
+einmal ohne den `encryption`-Block installieren (mit dem bisherigen `password`, falls die alte Firmware
+ein OTA-Passwort hatte) und danach `encryption: {}` wieder einfügen.
 
 ### Webserver (optional)
 
-In `example.yaml` ist der `web_server`-Block auskommentiert. Eingeschaltet zeigt der ESP32 auf
+In [`example.yaml`](example.yaml) ist der `web_server`-Block auskommentiert. Eingeschaltet zeigt der ESP32 auf
 Port 80 eine eigene Weboberfläche mit allen Akkuwerten, ohne Home Assistant. Ohne `auth` ist sie
 nicht geschützt: Jeder im selben WLAN kann die Werte ansehen, den ESP neu starten und die Logs
 mitlesen, etwa auf Campingplätzen oder in fremden WLANs. Der `api`-Schlüssel sichert nur die
@@ -193,16 +194,21 @@ bms:
       name: "Verbindungsqualität"
 ```
 
-Für mehrere BMS weitere Einträge unter `bms:` hinzufügen — jeder mit eigenem `ble_client_id`.
+Für mehrere BMS je Akku einen eigenen Eintrag unter `ble_client:` (MAC-Adresse und eigene `id`) und unter
+`bms:` (mit der passenden `ble_client_id`) anlegen. Die Namen müssen sich je Akku unterscheiden, zum Beispiel
+„Akku 1 Spannung“, sonst lehnt ESPHome die Konfiguration ab. Ab vier Akkus zusätzlich `max_connections`
+unter `esp32_ble:` auf die Anzahl der Akkus setzen (Standard 3, höchstens 9).
 
 ---
 
 ## Konfigurationsoptionen
 
-Alle Optionen unter `bms:` sind optional.
+Alle Optionen unter `bms:` sind optional. `ble_client_id` muss nur angegeben werden, wenn mehr als ein
+`ble_client` konfiguriert ist.
 
 | Option | Typ | Beschreibung |
 |---|---|---|
+| `ble_client_id` | ID | `id` des `ble_client`-Eintrags für diesen Akku (Pflicht bei mehr als einem `ble_client`) |
 | `soc` | Sensor | Ladezustand in % |
 | `voltage` | Sensor | Gesamtspannung in V |
 | `current` | Sensor | Strom in A (positiv = laden, negativ = entladen) |
@@ -220,13 +226,13 @@ Alle Optionen unter `bms:` sind optional.
 | `charge_power` | Sensor | Ladeleistung in W (0 beim Entladen) |
 | `discharge_power` | Sensor | Entladeleistung in W (0 beim Laden) |
 | `runtime` | Sensor | Geschätzte Restlaufzeit in Minuten (nur beim Entladen) |
-| `nominal_capacity` | Zahl (Ah) | Nennkapazität für State-of-Health-Berechnung (Standard: 0 = deaktiviert) |
+| `nominal_capacity` | Zahl (Ah) | Nennkapazität für State-of-Health-Berechnung, ≥ 0 (Standard: 0 = deaktiviert) |
 | `soh` | Sensor | State of Health in % (erfordert `nominal_capacity`) |
-| `link_quality` | Sensor | BLE-Verbindungsqualität in % (rollierendes 100-Zyklen-Fenster) |
+| `link_quality` | Sensor | BLE-Verbindungsqualität in % (Anteil gültiger Pakete in den letzten 100 Einträgen, steigt nach dem Verbinden erst an) |
 | `battery_charging` | Binary Sensor | `true` wenn der Akku lädt |
 | `connected` | Binary Sensor | `true` wenn BLE-Verbindung besteht |
 | `cell_imbalance` | Binary Sensor | `true` wenn Zelldifferenz den Schwellwert überschreitet |
-| `cell_imbalance_threshold` | Zahl (mV) | Schwellwert für `cell_imbalance` (Standard: 50 mV) |
+| `cell_imbalance_threshold` | Zahl (mV) | Schwellwert für `cell_imbalance`, ganzzahlig 1–1000 (Standard: 50 mV) |
 
 ### Zelldifferenz-Schwellwerte
 
@@ -254,12 +260,12 @@ GPL-3.0, siehe [LICENSE](LICENSE).
 
 ## Markenhinweis
 
-Ective und Wattstunde sind eingetragene Marken ihrer jeweiligen Eigentümer. Dieses Projekt ist eine unabhängige, von der Community getriebene Open-Source-Initiative und steht in keiner Verbindung zu den Markeninhabern, wird von ihnen weder empfohlen noch unterstützt. Die Verwendung dieser Markennamen in diesem Repository dient ausschließlich der technischen Identifikation und Kompatibilitätsbeschreibung.
+Ective, Wattstunde und Startcraft sind Marken ihrer jeweiligen Eigentümer. Dieses Projekt ist eine unabhängige, von der Community getriebene Open-Source-Initiative und steht in keiner Verbindung zu den Markeninhabern, wird von ihnen weder empfohlen noch unterstützt. Die Verwendung dieser Markennamen in diesem Repository dient ausschließlich der technischen Identifikation und Kompatibilitätsbeschreibung.
 
 ## Haftungsausschluss
 
 Die Nutzung dieses Projekts erfolgt vollständig freiwillig und auf eigene Gefahr.
 
-Diese Software wird „wie besehen" ohne jegliche ausdrückliche oder stillschweigende Gewährleistung bereitgestellt. Die Autor(en) übernehmen keinerlei Haftung für Schäden an Personen, Eigentum, Fahrzeugen, Batteriesystemen oder sonstigen Vermögenswerten, die durch die Nutzung, missbräuchliche Verwendung oder Nichtnutzbarkeit dieser Software oder der hierin enthaltenen Konfigurationen entstehen. Dies schließt unter anderem Schäden ein, die auf fehlerhafte Konfiguration, unerwartetes Geräteverhalten, Software-Fehler oder Hardware-Ausfälle zurückzuführen sind.
+Diese Software wird „wie besehen“ ohne jegliche ausdrückliche oder stillschweigende Gewährleistung bereitgestellt. Die Autor(en) übernehmen keinerlei Haftung für Schäden an Personen, Eigentum, Fahrzeugen, Batteriesystemen oder sonstigen Vermögenswerten, die durch die Nutzung, missbräuchliche Verwendung oder Nichtnutzbarkeit dieser Software oder der hierin enthaltenen Konfigurationen entstehen. Dies schließt unter anderem Schäden ein, die auf fehlerhafte Konfiguration, unerwartetes Geräteverhalten, Software-Fehler oder Hardware-Ausfälle zurückzuführen sind.
 
 Vor der Nutzung dieses Projekts mit einem Batteriesystem ist sicherzustellen, dass das betreffende System vollständig verstanden wird und alle geltenden Sicherheitsvorschriften eingehalten werden. Neue Konfigurationen immer unter Aufsicht testen.

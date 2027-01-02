@@ -27,8 +27,8 @@ Getestet mit:
 ## [1.3.7] — 2026-11-01 — Startcraft: Strom
 
 ### Geändert
-- Der Strom von Startcraft-Akkus wird gelesen, damit auch Leistung, Laden und Restlaufzeit (Issue #1). Noch
-  nicht bestätigt.
+- Der Strom von Startcraft-Akkus wird gelesen, damit auch Leistung, Laden und Restlaufzeit. Laut Rückmeldung
+  aus Issue #1 kommt beim Laden eine positive Leistung an, das Entladen ist noch nicht bestätigt.
 - Das Debug-Log zeigt bei unbekannten Paketen die Rohdaten.
 
 
